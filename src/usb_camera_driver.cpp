@@ -36,16 +36,32 @@ CameraDriver::CameraDriver(const rclcpp::NodeOptions &node_options) : Node("usb_
 
     frame_id_ = this->declare_parameter("frame_id", "camera");
     camera_id = this->declare_parameter("camera_id", 0);
-    
+
     image_width_ = this->declare_parameter("image_width", 2560);
     image_height_ = this->declare_parameter("image_height", 720);
     fps_ = this->declare_parameter("fps", 60);
- 
-    const std::string gst_device = "v4l2src device=/dev/video" + std::to_string(camera_id) + " io-mode=2 ! image/jpeg";
-    const std::string gst_dimensions = ",width=" + std::to_string(image_width_) + ",height=" + std::to_string(image_height_) + ", framerate=" + std::to_string(fps_) + "/1,format=MJPG";
-    const std::string gst_out = " ! jpegdec ! videoconvert ! video/x-raw,format=BGR ! appsink";
 
-    std::string gst_cap = gst_device + gst_dimensions + gst_out;
+    // Pixel format the camera should be negotiated into, as a GStreamer caps
+    // format. The V4L2 device only exposes what it exposes; devices reporting
+    // MJPG need "MJPG", devices reporting YUYV need "YUY2".
+    capture_format = this->declare_parameter("capture_format", "YUY2");
+    if (capture_format != "MJPG" && capture_format != "YUY2")
+    {
+        RCLCPP_ERROR(this->get_logger(),
+            "Unsupported capture_format '%s' (MJPG or YUY2)", capture_format.c_str());
+    }
+    RCLCPP_INFO(this->get_logger(), "Capture format: %s", capture_format.c_str());
+
+    const std::string gst_device = "v4l2src device=/dev/video" + std::to_string(camera_id) + " io-mode=2";
+    const std::string gst_dimensions = "! " + (capture_format == "MJPG" ? std::string("image/jpeg") : std::string("image/x-raw")) +
+        (capture_format == "MJPG" ? ",format=MJPG" : ",format=YUY2") +
+        ",width=" + std::to_string(image_width_) + ",height=" + std::to_string(image_height_) +
+        ", framerate=" + std::to_string(fps_) + "/1";
+    // MJPG frames need a decoder; YUY2 is raw and goes straight through.
+    const std::string gst_decoder = capture_format == "MJPG" ? " ! jpegdec" : "";
+    const std::string gst_out = " ! videoconvert ! video/x-raw,format=BGR ! appsink";
+
+    std::string gst_cap = gst_device + " " + gst_dimensions + gst_decoder + gst_out;
 
     rmw_qos_profile_t custom_qos_profile = rmw_qos_profile_system_default;
     camera_info_pub_ = image_transport::create_camera_publisher(this, "image_raw", custom_qos_profile);

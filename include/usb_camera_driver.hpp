@@ -60,6 +60,7 @@ private:
     int image_width_;
     int fps_;
     int camera_id;
+    std::string capture_format;
 
     std::chrono::steady_clock::time_point last_frame_;
 

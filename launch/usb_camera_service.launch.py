@@ -14,8 +14,9 @@ The zenohd router started here is the one the nodes talk to
 (RMW_IMPLEMENTATION=rmw_zenoh_cpp); set zenoh_router:=false when the router
 runs elsewhere (e.g. the host) and it is already reachable.
 
-Reported V4L2 resolution of the sensor is 2054x1552 (2048x1536 active area
-plus V4L2 padding) at 30 fps MJPG.
+Reported V4L2 format of this sensor: YUYV 4:2:2 at 2064x1552 (2048x1536
+active area plus V4L2 padding), 30/15/10/5 fps, uncompressed on USB 3.0
+(~190 MB/s at 30 fps). The sink format is YUY2 (GStreamer's name for YUYV).
 """
 
 import os
@@ -40,18 +41,20 @@ CAMERA_DEFAULTS = {
     0: {
         'camera_id': '0',
         'topic': '/mono_down',
-        'width': '2054',
+        'width': '2064',
         'height': '1552',
         'fps': '30',
+        'capture_format': 'YUY2',
         'frame_id': 'mono_down',
         'enabled': 'true',
     },
     1: {
         'camera_id': '2',
         'topic': '/rgb_down',
-        'width': '2054',
+        'width': '2064',
         'height': '1552',
         'fps': '30',
+        'capture_format': 'YUY2',
         'frame_id': 'rgb_down',
         'enabled': 'false',
     },
@@ -93,6 +96,10 @@ def generate_launch_description():
                 f'{prefix}_fps', default_value=defaults['fps'],
                 description='Stream frame rate.'),
             DeclareLaunchArgument(
+                f'{prefix}_capture_format', default_value=defaults['capture_format'],
+                description='Pixel format negotiated from the camera: '
+                            'YUY2 (V4L2 YUYV) or MJPG.'),
+            DeclareLaunchArgument(
                 f'{prefix}_frame_id', default_value=defaults['frame_id'],
                 description='frame_id stamped on the images.'),
             DeclareLaunchArgument(
@@ -127,6 +134,8 @@ def generate_launch_description():
                     LaunchConfiguration(f'{prefix}_height'), value_type=int),
                 'fps': ParameterValue(
                     LaunchConfiguration(f'{prefix}_fps'), value_type=int),
+                'capture_format': ParameterValue(
+                    LaunchConfiguration(f'{prefix}_capture_format'), value_type=str),
             }],
         ))
 
