@@ -53,8 +53,8 @@ CameraDriver::CameraDriver(const rclcpp::NodeOptions &node_options) : Node("usb_
     RCLCPP_INFO(this->get_logger(), "Capture format: %s", capture_format.c_str());
 
     const std::string gst_device = "v4l2src device=/dev/video" + std::to_string(camera_id) + " io-mode=2";
-    const std::string gst_dimensions = "! " + (capture_format == "MJPG" ? std::string("image/jpeg") : std::string("image/x-raw")) +
-        (capture_format == "MJPG" ? ",format=MJPG" : ",format=YUY2") +
+    const std::string gst_dimensions = "! " + (capture_format == "YUY2" ? std::string("video/x-raw") : std::string("image/jpeg")) +
+        (capture_format == "YUY2" ? ",format=YUY2" : ",format=MJPG") +
         ",width=" + std::to_string(image_width_) + ",height=" + std::to_string(image_height_) +
         ", framerate=" + std::to_string(fps_) + "/1";
     // MJPG frames need a decoder; YUY2 is raw and goes straight through.
